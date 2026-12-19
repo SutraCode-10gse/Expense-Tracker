@@ -67,7 +67,7 @@
   function fmtINR(num) {
     const n = Number(num) || 0;
     const hasFraction = Math.abs(n - Math.round(n)) > 0.001;
-    return "₹" + n.toLocaleString("en-IN", {
+    return n.toLocaleString("en-IN", {
       minimumFractionDigits: hasFraction ? 2 : 0,
       maximumFractionDigits: hasFraction ? 2 : 0
     });
@@ -156,11 +156,10 @@
     mobileSumMode: "month",
     desktopTab: "analytics",
     dateMode: "today",
+    desktopDateMode: "today",
     analyticsMonth: monthKey(todayISO()),
     syncing: false,
-    lastSyncError: "",
-    mCustomLabel: "",
-    dCustomLabel: ""
+    lastSyncError: ""
   };
 
   let toastTimer = null;
@@ -182,75 +181,68 @@
       .localeCompare((a.date || "") + (a.time || "") + (a.id || "")));
   }
 
-  // ---------- Category Dropdown with custom "Other..." ----------
-  function populateCategorySelect(selectEl, customLabel) {
-    const prev = selectEl.value;
-    let html = BASE_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
-    if (customLabel) {
-      html += `<option value="${CUSTOM_VALUE}">${escapeHtml(customLabel)}</option>`;
-    }
-    html += `<option value="${OTHER_VALUE}">Other...</option>`;
-    selectEl.innerHTML = html;
-    if (prev && [...selectEl.options].some(o => o.value === prev)) {
-      selectEl.value = prev;
-    }
+  // ---------- Category Dropdown with seamless in-place "Other..." ----------
+  function populateCategorySelect(selectEl) {
+    selectEl.innerHTML = BASE_CATEGORIES
+      .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
+      .join("") + `<option value="${OTHER_VALUE}">Other...</option>`;
   }
 
   function wireCustomDropdown(prefix) {
     const selectEl = $(prefix + "Category");
     const wrapEl = $(prefix + "OtherWrap");
     const inputEl = $(prefix + "OtherInput");
-    const applyBtn = $(prefix + "OtherApply");
-    const key = prefix + "CustomLabel";
+    const cancelBtn = $(prefix + "OtherCancel");
 
-    populateCategorySelect(selectEl, "");
+    populateCategorySelect(selectEl);
     selectEl.value = "Grocery";
+    let lastStandard = "Grocery";
 
-    function applyCustom() {
-      const val = inputEl.value.trim();
-      if (!val) {
-        inputEl.focus();
-        return;
-      }
-      state[key] = val;
-      populateCategorySelect(selectEl, val);
-      selectEl.value = CUSTOM_VALUE;
+    function showCustomInput() {
+      selectEl.classList.add("hidden");
+      wrapEl.classList.remove("hidden");
+      inputEl.value = "";
+      inputEl.focus();
+    }
+
+    function showDropdown(restoreValue) {
       wrapEl.classList.add("hidden");
-      showToast('Category set to "' + val + '"');
+      selectEl.classList.remove("hidden");
+      selectEl.value = BASE_CATEGORIES.includes(restoreValue) ? restoreValue : lastStandard;
     }
 
     selectEl.addEventListener("change", () => {
       if (selectEl.value === OTHER_VALUE) {
-        wrapEl.classList.remove("hidden");
-        inputEl.value = state[key] || "";
-        inputEl.focus();
+        showCustomInput();
       } else {
-        wrapEl.classList.add("hidden");
+        lastStandard = selectEl.value;
       }
     });
 
-    applyBtn.addEventListener("click", applyCustom);
+    cancelBtn.addEventListener("click", () => {
+      showDropdown(lastStandard);
+      selectEl.focus();
+    });
+
     inputEl.addEventListener("keydown", e => {
-      if (e.key === "Enter") {
+      if (e.key === "Escape") {
         e.preventDefault();
-        applyCustom();
+        showDropdown(lastStandard);
+        selectEl.focus();
       }
     });
 
     return {
       getCategory() {
-        if (selectEl.value === CUSTOM_VALUE) return state[key] || "Other";
-        if (selectEl.value === OTHER_VALUE) return inputEl.value.trim() || "Other";
-        return selectEl.value;
+        if (!wrapEl.classList.contains("hidden")) {
+          return inputEl.value.trim() || "Other";
+        }
+        return selectEl.value === OTHER_VALUE ? "Other" : selectEl.value;
       },
       resetAfterSave() {
-        const wasStandard = BASE_CATEGORIES.includes(selectEl.value);
-        const keep = wasStandard ? selectEl.value : "Grocery";
-        state[key] = "";
+        const keep = wrapEl.classList.contains("hidden") ? selectEl.value : lastStandard;
         inputEl.value = "";
-        wrapEl.classList.add("hidden");
-        populateCategorySelect(selectEl, "");
-        selectEl.value = keep;
+        showDropdown(keep);
       }
     };
   }
@@ -678,10 +670,20 @@
       btn.classList.toggle("active", btn.dataset.dtab === state.desktopTab);
     });
 
-    // Keep quick-add bar visible on Analytics, Sheet, Monthly (hide on Settings)
-    $("desktopForm").classList.toggle("hidden", state.desktopTab === "settings");
     $("dSyncNowBtn").classList.toggle("hidden", !hasSheet());
     $("dLoadSampleLink").classList.toggle("hidden", state.expenses.length > 0);
+
+    // Desktop date segmented control (in-place swap when Pick is active)
+    document.querySelectorAll(".ddate-chip").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.ddateMode === state.desktopDateMode);
+    });
+    const isCustomDate = state.desktopDateMode === "custom";
+    $("dDateSeg").classList.toggle("hidden", isCustomDate);
+    $("dDatePickerWrap").classList.toggle("hidden", !isCustomDate);
+
+    const curMonthStats = computeStatsForMonth(monthKey(todayISO()));
+    $("dTopToday").textContent = fmtINR(curMonthStats.todayTotal);
+    $("dTopMonth").textContent = fmtINR(curMonthStats.monthTotal);
 
     const stats = computeStatsForMonth(state.analyticsMonth);
     $("dKpiToday").textContent = fmtINR(stats.todayTotal);
@@ -712,7 +714,7 @@
     const gridSvg = yTicks.map(t => {
       const y = padT + chartH - (t / maxVal) * chartH;
       return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3 3" />
-              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748b">₹${t.toLocaleString("en-IN")}</text>`;
+              <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="12" fill="#64748b">${t.toLocaleString("en-IN")}</text>`;
     }).join("");
 
     const barsSvg = days.map((d, idx) => {
@@ -757,7 +759,7 @@
             <td class="num tabular" style="font-weight:600;">${fmtINR(r.amount)}</td>
           </tr>
         `).join("")
-      : `<tr><td colspan="5" class="empty-state">No entries yet. Use the Quick add bar above to record your first ₹ expense.</td></tr>`;
+      : `<tr><td colspan="5" class="empty-state">No entries yet. Use the Add Expense form above to record your first expense.</td></tr>`;
 
     // Full Sheet View
     const q = $("sSearch").value.trim().toLowerCase();
@@ -856,6 +858,7 @@
 
   // ---------- Event Wiring ----------
   $("mCustomDate").value = todayISO();
+  $("dCustomDate").value = todayISO();
   $("dScriptUrl").value = state.scriptUrl;
   $("mScriptUrl").value = state.scriptUrl;
 
@@ -878,11 +881,15 @@
 
   $("desktopForm").addEventListener("submit", e => {
     e.preventDefault();
+    let date = todayISO();
+    if (state.desktopDateMode === "yesterday") date = isoDaysAgo(1);
+    else if (state.desktopDateMode === "custom") date = $("dCustomDate").value || todayISO();
+
     addExpense({
       category: desktopCatCtrl.getCategory(),
       amount: $("dAmount").value,
       details: $("dDetails").value,
-      date: todayISO()
+      date
     });
     $("dAmount").value = "";
     $("dDetails").value = "";
@@ -912,6 +919,21 @@
     });
   });
 
+  document.querySelectorAll(".ddate-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.desktopDateMode = btn.dataset.ddateMode;
+      renderDesktop();
+      if (state.desktopDateMode === "custom") {
+        $("dCustomDate").focus();
+      }
+    });
+  });
+
+  $("dDateCancel").addEventListener("click", () => {
+    state.desktopDateMode = "today";
+    renderDesktop();
+  });
+
   document.querySelectorAll(".msum-toggle").forEach(btn => {
     btn.addEventListener("click", () => {
       state.mobileSumMode = btn.dataset.msum;
@@ -920,7 +942,6 @@
   });
 
   $("mSeeAllBtn").addEventListener("click", () => { state.mobileTab = "history"; renderMobile(); bindDeleteButtons(); });
-  $("goToSheetBtn").addEventListener("click", () => { state.desktopTab = "sheet"; renderDesktop(); bindDeleteButtons(); });
   $("sideSyncBtn").addEventListener("click", () => { state.desktopTab = "settings"; renderDesktop(); });
   $("mobSyncBtn").addEventListener("click", () => { state.mobileTab = "settings"; renderMobile(); });
 

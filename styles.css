@@ -222,6 +222,178 @@ button, input, select, textarea {
   gap: 10px;
 }
 
+.stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Seamless in-place Category custom input */
+.combo-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.combo-input {
+  padding-right: 36px;
+}
+
+.combo-input[type="date"] {
+  padding-right: 34px;
+}
+
+.combo-close {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.combo-close:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+/* Desktop Entry Card (top half) */
+.entry-card {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.entry-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.entry-heading {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.entry-head-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.mini-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.mini-stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.mini-stat-val {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.mini-stat-sep {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+}
+
+.entry-grid-top {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.entry-grid-bottom {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.entry-submit-btn {
+  height: 42px;
+  min-width: 132px;
+  padding: 0 24px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.entry-card .select,
+.entry-card .input {
+  height: 42px;
+}
+
+.entry-card .amount-input {
+  font-size: 17px;
+}
+
+.date-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+}
+
+.seg-lg {
+  height: 42px;
+  align-items: center;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+}
+
+.seg-lg button {
+  height: 100%;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.date-picker-inline {
+  width: 150px;
+  flex-shrink: 0;
+  padding: 0 8px !important;
+  font-size: 13px !important;
+}
+
+.analytics-divider {
+  padding-top: 6px;
+}
+
+@media (max-width: 1120px) {
+  .entry-grid-top {
+    grid-template-columns: 1fr 1fr;
+  }
+  .entry-grid-top > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -275,7 +447,6 @@ button, input, select, textarea {
 }
 
 .amount-input {
-  padding-left: 28px;
   font-size: 20px;
   font-weight: 600;
 }

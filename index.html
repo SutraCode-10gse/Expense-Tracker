@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <title>Daily ₹ Tracker</title>
+  <title>वित्तwrap</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css" />
@@ -17,12 +17,12 @@
     <!-- Desktop Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <div class="title">Daily ₹ Tracker</div>
-        <div class="sub">Personal INR ledger</div>
+        <div class="title">वित्तwrap</div>
+        <div class="sub">Personal expense ledger</div>
       </div>
 
       <nav class="nav-list" aria-label="Main navigation">
-        <button type="button" data-dtab="analytics" class="dtab-btn active">Analytics</button>
+        <button type="button" data-dtab="analytics" class="dtab-btn active">Add &amp; Analytics</button>
         <button type="button" data-dtab="sheet" class="dtab-btn">Sheet View</button>
         <button type="button" data-dtab="monthly" class="dtab-btn">Monthly Pivot</button>
         <button type="button" data-dtab="settings" class="dtab-btn">Google Sheet</button>
@@ -40,7 +40,7 @@
     <!-- Mobile Sticky Header -->
     <header class="mobile-header">
       <div>
-        <div class="brand-title">Daily ₹ Tracker</div>
+        <div class="brand-title">वित्तwrap</div>
         <button type="button" id="mobSyncBtn" class="sync-status">
           <span id="mobSyncDot" class="sync-dot"></span>
           <span id="mobSyncText">Local only</span>
@@ -48,7 +48,7 @@
       </div>
       <div class="mobile-today">
         <div class="mobile-today-label">Today</div>
-        <div id="mHeaderToday" class="mobile-today-val tabular">₹0</div>
+        <div id="mHeaderToday" class="mobile-today-val tabular">0</div>
       </div>
     </header>
 
@@ -63,50 +63,43 @@
           <div class="stats-2">
             <div class="card">
               <div class="stat-label">Today</div>
-              <div id="mCardToday" class="stat-value tabular">₹0</div>
+              <div id="mCardToday" class="stat-value tabular">0</div>
             </div>
             <div class="card">
               <div class="stat-label">This Month</div>
-              <div id="mCardMonth" class="stat-value tabular">₹0</div>
+              <div id="mCardMonth" class="stat-value tabular">0</div>
             </div>
           </div>
 
           <form id="mobileForm" class="card stack">
-            <!-- Category dropdown (no pictures) + custom Other -->
+            <!-- Category dropdown (swaps cleanly in place for "Other...") -->
             <div class="field">
               <label for="mCategory">Category</label>
               <select id="mCategory" class="select"></select>
-
-              <div id="mOtherWrap" class="hidden stack-sm" style="margin-top: 2px;">
-                <div class="inline-row">
-                  <input
-                    id="mOtherInput"
-                    type="text"
-                    class="input input-sm"
-                    placeholder="Type category (e.g. Medicine, Parking)"
-                  />
-                  <button type="button" id="mOtherApply" class="btn btn-sm">Use</button>
-                </div>
-                <p class="hint">Tap Use to display it inside the dropdown for this entry.</p>
+              <div id="mOtherWrap" class="combo-wrap hidden">
+                <input
+                  id="mOtherInput"
+                  type="text"
+                  class="input combo-input"
+                  placeholder="Type custom category..."
+                />
+                <button type="button" id="mOtherCancel" class="combo-close" title="Back to list" aria-label="Back to category list">&times;</button>
               </div>
             </div>
 
             <!-- Price box -->
             <div class="field">
-              <label for="mAmount">Price (₹)</label>
-              <div class="amount-wrap">
-                <span class="amount-prefix">₹</span>
-                <input
-                  id="mAmount"
-                  type="number"
-                  inputmode="decimal"
-                  min="1"
-                  step="any"
-                  placeholder="0"
-                  required
-                  class="input amount-input tabular"
-                />
-              </div>
+              <label for="mAmount">Price</label>
+              <input
+                id="mAmount"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                step="any"
+                placeholder="0"
+                required
+                class="input amount-input tabular"
+              />
             </div>
 
             <!-- Details box -->
@@ -156,11 +149,11 @@
           <div class="stats-2">
             <div class="card">
               <div class="stat-label">Daily Avg</div>
-              <div id="mSumAvg" class="stat-value tabular">₹0</div>
+              <div id="mSumAvg" class="stat-value tabular">0</div>
             </div>
             <div class="card">
               <div class="stat-label">Month Total</div>
-              <div id="mSumMonth" class="stat-value tabular">₹0</div>
+              <div id="mSumMonth" class="stat-value tabular">0</div>
             </div>
           </div>
 
@@ -221,106 +214,164 @@
       </div>
 
       <!-- ============ DESKTOP VIEWS ============ -->
-      <div class="desktop-only stack">
+      <div class="desktop-only stack-lg">
 
-        <!-- Desktop Quick-Add Bar (shown on Analytics, Sheet, Monthly) -->
-        <form id="desktopForm" class="card stack-sm">
-          <div class="quick-bar">
-            <span class="stat-label quick-label" style="font-weight: 500;">Quick add</span>
-            <select id="dCategory" class="select select-sm"></select>
-            <input id="dDetails" type="text" class="input input-sm quick-details" placeholder="Details (optional)" />
-            <div class="amount-wrap">
-              <span class="amount-prefix" style="font-size: 13px; left: 10px;">₹</span>
-              <input id="dAmount" type="number" min="1" step="any" required placeholder="Price" class="input input-sm tabular" style="padding-left: 24px; font-weight: 600;" />
+        <!-- Desktop Tab: Add & Analytics (Top half: Entry boxes, Bottom half: Analytics) -->
+        <section id="dTabAnalytics" class="stack-lg">
+
+          <!-- TOP HALF: Spacious Expense Entry Card -->
+          <form id="desktopForm" class="card entry-card">
+            <div class="entry-card-head">
+              <div>
+                <h1 class="entry-heading">Add Expense</h1>
+                <p class="card-subtitle">Record a new expense</p>
+              </div>
+              <div class="entry-head-meta">
+                <div class="mini-stat">
+                  <span class="mini-stat-label">Today</span>
+                  <span id="dTopToday" class="mini-stat-val tabular">0</span>
+                </div>
+                <div class="mini-stat-sep"></div>
+                <div class="mini-stat">
+                  <span class="mini-stat-label">This Month</span>
+                  <span id="dTopMonth" class="mini-stat-val tabular">0</span>
+                </div>
+                <button type="button" id="dSyncNowBtn" class="btn btn-sm">Sync now</button>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary btn-sm" style="padding: 8px 16px;">Enter</button>
-          </div>
 
-          <div id="dOtherWrap" class="hidden inline-row">
-            <input id="dOtherInput" type="text" class="input input-sm" style="max-width: 240px;" placeholder="Type custom category name..." />
-            <button type="button" id="dOtherApply" class="btn btn-sm">Use</button>
-            <span class="hint">Displayed inside the dropdown for this entry.</span>
-          </div>
-        </form>
+            <div class="entry-grid-top">
+              <!-- Category (in-place custom swap when Other... is chosen) -->
+              <div class="field">
+                <label for="dCategory">Category</label>
+                <select id="dCategory" class="select"></select>
+                <div id="dOtherWrap" class="combo-wrap hidden">
+                  <input
+                    id="dOtherInput"
+                    type="text"
+                    class="input combo-input"
+                    placeholder="Type custom category..."
+                  />
+                  <button type="button" id="dOtherCancel" class="combo-close" title="Back to list" aria-label="Back to category list">&times;</button>
+                </div>
+              </div>
 
-        <!-- Desktop Tab: Analytics -->
-        <section id="dTabAnalytics" class="stack">
-          <div class="inline-between">
-            <div>
-              <h1 style="font-size: 18px; font-weight: 600; margin: 0;">Analytics</h1>
-              <p class="card-subtitle">Daily and monthly rupee spending overview</p>
+              <!-- Price -->
+              <div class="field">
+                <label for="dAmount">Price</label>
+                <input
+                  id="dAmount"
+                  type="number"
+                  min="1"
+                  step="any"
+                  required
+                  placeholder="0"
+                  class="input amount-input tabular"
+                />
+              </div>
+
+              <!-- Date Picker (swaps cleanly in place when Pick is chosen) -->
+              <div class="field">
+                <label>Date</label>
+                <div id="dDateSeg" class="seg seg-lg" role="group" aria-label="Desktop entry date">
+                  <button type="button" data-ddate-mode="today" class="ddate-chip active">Today</button>
+                  <button type="button" data-ddate-mode="yesterday" class="ddate-chip">Yesterday</button>
+                  <button type="button" data-ddate-mode="custom" class="ddate-chip">Pick</button>
+                </div>
+                <div id="dDatePickerWrap" class="combo-wrap hidden">
+                  <input id="dCustomDate" type="date" class="input combo-input" />
+                  <button type="button" id="dDateCancel" class="combo-close" title="Back to Today/Yesterday" aria-label="Back to Today or Yesterday">&times;</button>
+                </div>
+              </div>
             </div>
-            <div class="inline-row">
-              <button type="button" id="dSyncNowBtn" class="btn btn-sm">Sync now</button>
+
+            <div class="entry-grid-bottom">
+              <div class="field" style="flex: 1;">
+                <label for="dDetails">Details <span class="muted">(optional)</span></label>
+                <input
+                  id="dDetails"
+                  type="text"
+                  class="input"
+                  placeholder="e.g. Milk & bread, HP petrol pump, lunch with friends"
+                />
+              </div>
+              <button type="submit" class="btn btn-primary entry-submit-btn">Enter</button>
+            </div>
+          </form>
+
+          <!-- BOTTOM HALF: Analytics -->
+          <div class="analytics-section stack">
+            <div class="inline-between analytics-divider">
+              <div>
+                <h2 style="font-size: 16px; font-weight: 600; margin: 0;">Analytics</h2>
+                <p class="card-subtitle">Daily and monthly spending overview</p>
+              </div>
               <select id="dMonthSelect" class="select select-sm" style="width: auto;"></select>
             </div>
-          </div>
 
-          <div class="stats-4">
-            <div class="card">
-              <div class="stat-label">Today</div>
-              <div id="dKpiToday" class="stat-value tabular">₹0</div>
-              <div id="dKpiTodaySub" class="stat-sub">0 entries</div>
+            <div class="stats-4">
+              <div class="card">
+                <div class="stat-label">Today</div>
+                <div id="dKpiToday" class="stat-value tabular">0</div>
+                <div id="dKpiTodaySub" class="stat-sub">0 entries</div>
+              </div>
+              <div class="card">
+                <div id="dKpiMonthLabel" class="stat-label">This Month</div>
+                <div id="dKpiMonth" class="stat-value tabular">0</div>
+                <div id="dKpiMonthSub" class="stat-sub">0 entries</div>
+              </div>
+              <div class="card">
+                <div class="stat-label">Daily Average</div>
+                <div id="dKpiAvg" class="stat-value tabular">0</div>
+                <div class="stat-sub">Active days</div>
+              </div>
+              <div class="card">
+                <div class="stat-label">Top Category</div>
+                <div id="dKpiTop" class="stat-value" style="font-size: 18px;">—</div>
+                <div id="dKpiTopSub" class="stat-sub tabular">0</div>
+              </div>
             </div>
-            <div class="card">
-              <div id="dKpiMonthLabel" class="stat-label">This Month</div>
-              <div id="dKpiMonth" class="stat-value tabular">₹0</div>
-              <div id="dKpiMonthSub" class="stat-sub">0 entries</div>
-            </div>
-            <div class="card">
-              <div class="stat-label">Daily Average</div>
-              <div id="dKpiAvg" class="stat-value tabular">₹0</div>
-              <div class="stat-sub">Active days</div>
-            </div>
-            <div class="card">
-              <div class="stat-label">Top Category</div>
-              <div id="dKpiTop" class="stat-value" style="font-size: 18px;">—</div>
-              <div id="dKpiTopSub" class="stat-sub tabular">₹0</div>
-            </div>
-          </div>
 
-          <div class="analytics-grid">
-            <div class="card stack-sm">
-              <div class="inline-between">
-                <div>
-                  <h2 class="card-title">Daily Spend (Last 14 Days)</h2>
-                  <p class="card-subtitle">Hover any bar for exact ₹ total</p>
+            <div class="analytics-grid">
+              <div class="card stack-sm">
+                <div class="inline-between">
+                  <div>
+                    <h3 class="card-title">Daily Spend (Last 14 Days)</h3>
+                    <p class="card-subtitle">Hover any bar for exact total</p>
+                  </div>
+                  <span class="stat-label mono">per day</span>
                 </div>
-                <span class="stat-label mono">₹ / day</span>
+                <div id="dDailyChart" class="table-wrap"></div>
               </div>
-              <div id="dDailyChart" class="table-wrap"></div>
+
+              <div class="card stack-sm">
+                <div>
+                  <h3 class="card-title">By Category</h3>
+                  <p id="dCatSub" class="card-subtitle">Selected month breakdown</p>
+                </div>
+                <div id="dCatChart" class="stack-sm"></div>
+              </div>
             </div>
 
-            <div class="card stack-sm">
-              <div>
-                <h2 class="card-title">By Category</h2>
-                <p id="dCatSub" class="card-subtitle">Selected month breakdown</p>
-              </div>
-              <div id="dCatChart" class="stack-sm"></div>
-            </div>
-          </div>
-
-          <div class="card card-flush">
-            <div class="card-header">
-              <h2 class="card-title">Recent Entries</h2>
-              <div class="inline-row">
+            <div class="card card-flush">
+              <div class="card-header">
+                <h3 class="card-title">Recent Entries</h3>
                 <button type="button" id="dLoadSampleLink" class="link-btn hidden">Load sample data</button>
-                <button type="button" id="goToSheetBtn" class="link-btn">Open Sheet View</button>
               </div>
-            </div>
-            <div class="table-wrap">
-              <table class="sheet">
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Category</th>
-                    <th>Details</th>
-                    <th class="num">Amount (₹)</th>
-                  </tr>
-                </thead>
-                <tbody id="dPreviewBody"></tbody>
-              </table>
+              <div class="table-wrap">
+                <table class="sheet">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Time</th>
+                      <th>Category</th>
+                      <th>Details</th>
+                      <th class="num">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dPreviewBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -350,8 +401,8 @@
                     <th>Time</th>
                     <th>Category</th>
                     <th>Details</th>
-                    <th class="num">Amount (₹)</th>
-                    <th class="num">Running (₹)</th>
+                    <th class="num">Amount</th>
+                    <th class="num">Running</th>
                     <th class="center" style="width: 60px;">Del</th>
                   </tr>
                 </thead>
@@ -360,7 +411,7 @@
             </div>
             <div class="table-footer">
               <span id="sFooterCount">0 rows</span>
-              <span id="sFooterTotal" class="tabular">Total: ₹0</span>
+              <span id="sFooterTotal" class="tabular">Total: 0</span>
             </div>
           </div>
         </section>

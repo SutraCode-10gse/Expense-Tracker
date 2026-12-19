@@ -1,4 +1,4 @@
-# Daily ₹ Tracker — Simple Setup Guide
+# वित्तwrap — Simple Setup Guide
 
 This app has no complicated install or server fees. It runs as plain HTML/CSS/JS files and optionally saves straight into your own **Google Sheet**.
 
@@ -32,4 +32,4 @@ To open it from your phone like an app (even offline):
    - **Android (Chrome):** `⋮` → **Add to Home screen** / **Install app**
    - **iPhone (Safari):** Share icon → **Add to Home Screen**
 
-It now launches from your phone home screen as **RupeeTracker**, opens immediately even without internet, saves locally when offline, and syncs pending entries automatically once you are back online.
+It now launches from your phone home screen as **वित्तwrap**, opens immediately even without internet, saves locally when offline, and syncs pending entries automatically once you are back online.

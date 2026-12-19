@@ -1,7 +1,7 @@
 {
-  "name": "Daily Rupee Tracker",
-  "short_name": "RupeeTracker",
-  "description": "Lightweight daily expense tracker in INR with Google Sheets sync.",
+  "name": "वित्तwrap",
+  "short_name": "वित्तwrap",
+  "description": "Lightweight daily expense tracker with Google Sheets sync.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f8fafc",
