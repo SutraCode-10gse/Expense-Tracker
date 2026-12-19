@@ -876,6 +876,7 @@ table.sheet tfoot td {
 
   .desktop-only {
     display: flex !important;
+    width: 100%;
   }
 
   .sidebar {
@@ -948,8 +949,8 @@ table.sheet tfoot td {
   }
 
   .main-area {
-    padding: 22px 28px 36px;
-    max-width: 1240px;
+    padding: 24px 32px 40px;
+    max-width: 1440px;
   }
 
   .stats-4 {

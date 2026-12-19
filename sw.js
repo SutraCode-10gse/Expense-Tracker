@@ -1,9 +1,9 @@
-const CACHE_NAME = "daily-rupee-tracker-v6";
+const CACHE_NAME = "vittwrap-v7";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./app.js",
+  "./styles.css?v=7",
+  "./app.js?v=7",
   "./manifest.json",
   "./icon.svg"
 ];
@@ -22,11 +22,11 @@ self.addEventListener("activate", event => {
   );
 });
 
+// Network-first: always load the latest files when online, fall back to cache offline
 self.addEventListener("fetch", event => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Never intercept Google Apps Script requests
   if (url.hostname.includes("script.google.com") || url.hostname.includes("script.googleusercontent.com")) {
     return;
   }
@@ -34,17 +34,14 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET") return;
 
   event.respondWith(
-    caches.match(req).then(cached => {
-      const network = fetch(req)
-        .then(res => {
-          if (res && res.ok && url.origin === location.origin) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    fetch(req)
+      .then(res => {
+        if (res && res.ok && url.origin === location.origin) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
   );
 });
