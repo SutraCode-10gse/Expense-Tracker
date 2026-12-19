@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Daily ₹ Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="title">Daily ₹ Tracker</div>
+        <div class="sub">Personal INR ledger</div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button type="button" data-dtab="analytics" class="dtab-btn active">Analytics</button>
+        <button type="button" data-dtab="sheet" class="dtab-btn">Sheet View</button>
+        <button type="button" data-dtab="monthly" class="dtab-btn">Monthly Pivot</button>
+        <button type="button" data-dtab="settings" class="dtab-btn">Google Sheet</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="sideSyncBtn" class="sync-status" title="Open Google Sheet settings">
+          <span id="sideSyncDot" class="sync-dot"></span>
+          <span id="sideSyncText">Local only</span>
+        </button>
+        <button type="button" id="sideExportBtn" class="btn btn-sm">Export CSV</button>
+      </div>
+    </aside>
+
+    <!-- Mobile Sticky Header -->
+    <header class="mobile-header">
+      <div>
+        <div class="brand-title">Daily ₹ Tracker</div>
+        <button type="button" id="mobSyncBtn" class="sync-status">
+          <span id="mobSyncDot" class="sync-dot"></span>
+          <span id="mobSyncText">Local only</span>
+        </button>
+      </div>
+      <div class="mobile-today">
+        <div class="mobile-today-label">Today</div>
+        <div id="mHeaderToday" class="mobile-today-val tabular">₹0</div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+
+      <!-- ============ MOBILE VIEWS ============ -->
+      <div class="mobile-only mobile-view">
+
+        <!-- Mobile Tab: Add -->
+        <section id="mTabAdd" class="stack">
+          <div class="stats-2">
+            <div class="card">
+              <div class="stat-label">Today</div>
+              <div id="mCardToday" class="stat-value tabular">₹0</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">This Month</div>
+              <div id="mCardMonth" class="stat-value tabular">₹0</div>
+            </div>
+          </div>
+
+          <form id="mobileForm" class="card stack">
+            <!-- Category dropdown (no pictures) + custom Other -->
+            <div class="field">
+              <label for="mCategory">Category</label>
+              <select id="mCategory" class="select"></select>
+
+              <div id="mOtherWrap" class="hidden stack-sm" style="margin-top: 2px;">
+                <div class="inline-row">
+                  <input
+                    id="mOtherInput"
+                    type="text"
+                    class="input input-sm"
+                    placeholder="Type category (e.g. Medicine, Parking)"
+                  />
+                  <button type="button" id="mOtherApply" class="btn btn-sm">Use</button>
+                </div>
+                <p class="hint">Tap Use to display it inside the dropdown for this entry.</p>
+              </div>
+            </div>
+
+            <!-- Price box -->
+            <div class="field">
+              <label for="mAmount">Price (₹)</label>
+              <div class="amount-wrap">
+                <span class="amount-prefix">₹</span>
+                <input
+                  id="mAmount"
+                  type="number"
+                  inputmode="decimal"
+                  min="1"
+                  step="any"
+                  placeholder="0"
+                  required
+                  class="input amount-input tabular"
+                />
+              </div>
+            </div>
+
+            <!-- Details box -->
+            <div class="field">
+              <label for="mDetails">Details <span class="muted">(optional)</span></label>
+              <input
+                id="mDetails"
+                type="text"
+                class="input"
+                placeholder="e.g. Milk, HP pump, Chai"
+              />
+            </div>
+
+            <!-- Date -->
+            <div class="inline-between">
+              <span class="stat-label">Date</span>
+              <div class="inline-row">
+                <div class="seg" role="group" aria-label="Entry date">
+                  <button type="button" data-date-mode="today" class="date-chip active">Today</button>
+                  <button type="button" data-date-mode="yesterday" class="date-chip">Yesterday</button>
+                  <button type="button" data-date-mode="custom" class="date-chip">Pick</button>
+                </div>
+              </div>
+            </div>
+            <input id="mCustomDate" type="date" class="input input-sm hidden" />
+
+            <!-- Enter button -->
+            <button type="submit" id="mSubmitBtn" class="btn btn-primary btn-block">Enter</button>
+          </form>
+
+          <p id="mEmptyHint" class="hint hidden" style="text-align: center;">
+            No entries yet. Add your first expense above or
+            <button type="button" id="mLoadSampleBtn" class="link-btn">load sample data</button>.
+          </p>
+        </section>
+
+        <!-- Mobile Tab: Spend Summary -->
+        <section id="mTabSummary" class="hidden stack">
+          <div class="inline-between">
+            <h2 class="card-title" style="font-size: 15px;">Daily &amp; Monthly</h2>
+            <div class="seg">
+              <button type="button" data-msum="month" class="msum-toggle active">Month</button>
+              <button type="button" data-msum="daily" class="msum-toggle">7 Days</button>
+            </div>
+          </div>
+
+          <div class="stats-2">
+            <div class="card">
+              <div class="stat-label">Daily Avg</div>
+              <div id="mSumAvg" class="stat-value tabular">₹0</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Month Total</div>
+              <div id="mSumMonth" class="stat-value tabular">₹0</div>
+            </div>
+          </div>
+
+          <div class="card stack-sm">
+            <div id="mSumChartTitle" class="stat-label">By Category (This Month)</div>
+            <div id="mSumChart" class="stack-sm"></div>
+          </div>
+
+          <div class="card">
+            <div class="inline-between" style="margin-bottom: 6px;">
+              <div class="stat-label">Recent entries</div>
+              <button type="button" id="mSeeAllBtn" class="link-btn">See all</button>
+            </div>
+            <div id="mRecentList" class="list-divide"></div>
+          </div>
+        </section>
+
+        <!-- Mobile Tab: History -->
+        <section id="mTabHistory" class="hidden stack-sm">
+          <div class="inline-between">
+            <h2 class="card-title" style="font-size: 15px;">History</h2>
+            <span id="mHistoryCount" class="stat-label">0 items</span>
+          </div>
+          <input id="mSearch" type="text" class="input input-sm" placeholder="Search category or details..." />
+          <div class="card" style="padding: 4px 14px;">
+            <div id="mHistoryList" class="list-divide"></div>
+          </div>
+        </section>
+
+        <!-- Mobile Tab: Sheet / Sync Settings -->
+        <section id="mTabSettings" class="hidden stack">
+          <div class="card stack-sm">
+            <div>
+              <h2 class="card-title">Google Sheet Sync</h2>
+              <p class="card-subtitle">Paste your Google Apps Script Web App URL to save every entry to your Sheet.</p>
+            </div>
+            <div class="field">
+              <label for="mScriptUrl">Web App URL</label>
+              <input id="mScriptUrl" type="url" class="input input-sm mono" placeholder="https://script.google.com/macros/s/.../exec" />
+            </div>
+            <div class="inline-row" style="flex-wrap: wrap;">
+              <button type="button" id="mSaveUrlBtn" class="btn btn-primary btn-sm">Save URL</button>
+              <button type="button" id="mPullBtn" class="btn btn-sm">Pull from Sheet</button>
+              <button type="button" id="mPushBtn" class="btn btn-sm">Push local rows</button>
+            </div>
+            <p id="mSyncMsg" class="hint"></p>
+          </div>
+
+          <div class="card stack-sm">
+            <h2 class="card-title">Data</h2>
+            <div class="inline-row" style="flex-wrap: wrap;">
+              <button type="button" id="mExportBtn" class="btn btn-sm">Export CSV</button>
+              <button type="button" id="mSampleBtn2" class="btn btn-sm">Load sample data</button>
+              <button type="button" id="mClearBtn" class="btn btn-sm">Clear local data</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============ DESKTOP VIEWS ============ -->
+      <div class="desktop-only stack">
+
+        <!-- Desktop Quick-Add Bar (shown on Analytics, Sheet, Monthly) -->
+        <form id="desktopForm" class="card stack-sm">
+          <div class="quick-bar">
+            <span class="stat-label quick-label" style="font-weight: 500;">Quick add</span>
+            <select id="dCategory" class="select select-sm"></select>
+            <input id="dDetails" type="text" class="input input-sm quick-details" placeholder="Details (optional)" />
+            <div class="amount-wrap">
+              <span class="amount-prefix" style="font-size: 13px; left: 10px;">₹</span>
+              <input id="dAmount" type="number" min="1" step="any" required placeholder="Price" class="input input-sm tabular" style="padding-left: 24px; font-weight: 600;" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm" style="padding: 8px 16px;">Enter</button>
+          </div>
+
+          <div id="dOtherWrap" class="hidden inline-row">
+            <input id="dOtherInput" type="text" class="input input-sm" style="max-width: 240px;" placeholder="Type custom category name..." />
+            <button type="button" id="dOtherApply" class="btn btn-sm">Use</button>
+            <span class="hint">Displayed inside the dropdown for this entry.</span>
+          </div>
+        </form>
+
+        <!-- Desktop Tab: Analytics -->
+        <section id="dTabAnalytics" class="stack">
+          <div class="inline-between">
+            <div>
+              <h1 style="font-size: 18px; font-weight: 600; margin: 0;">Analytics</h1>
+              <p class="card-subtitle">Daily and monthly rupee spending overview</p>
+            </div>
+            <div class="inline-row">
+              <button type="button" id="dSyncNowBtn" class="btn btn-sm">Sync now</button>
+              <select id="dMonthSelect" class="select select-sm" style="width: auto;"></select>
+            </div>
+          </div>
+
+          <div class="stats-4">
+            <div class="card">
+              <div class="stat-label">Today</div>
+              <div id="dKpiToday" class="stat-value tabular">₹0</div>
+              <div id="dKpiTodaySub" class="stat-sub">0 entries</div>
+            </div>
+            <div class="card">
+              <div id="dKpiMonthLabel" class="stat-label">This Month</div>
+              <div id="dKpiMonth" class="stat-value tabular">₹0</div>
+              <div id="dKpiMonthSub" class="stat-sub">0 entries</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Daily Average</div>
+              <div id="dKpiAvg" class="stat-value tabular">₹0</div>
+              <div class="stat-sub">Active days</div>
+            </div>
+            <div class="card">
+              <div class="stat-label">Top Category</div>
+              <div id="dKpiTop" class="stat-value" style="font-size: 18px;">—</div>
+              <div id="dKpiTopSub" class="stat-sub tabular">₹0</div>
+            </div>
+          </div>
+
+          <div class="analytics-grid">
+            <div class="card stack-sm">
+              <div class="inline-between">
+                <div>
+                  <h2 class="card-title">Daily Spend (Last 14 Days)</h2>
+                  <p class="card-subtitle">Hover any bar for exact ₹ total</p>
+                </div>
+                <span class="stat-label mono">₹ / day</span>
+              </div>
+              <div id="dDailyChart" class="table-wrap"></div>
+            </div>
+
+            <div class="card stack-sm">
+              <div>
+                <h2 class="card-title">By Category</h2>
+                <p id="dCatSub" class="card-subtitle">Selected month breakdown</p>
+              </div>
+              <div id="dCatChart" class="stack-sm"></div>
+            </div>
+          </div>
+
+          <div class="card card-flush">
+            <div class="card-header">
+              <h2 class="card-title">Recent Entries</h2>
+              <div class="inline-row">
+                <button type="button" id="dLoadSampleLink" class="link-btn hidden">Load sample data</button>
+                <button type="button" id="goToSheetBtn" class="link-btn">Open Sheet View</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="sheet">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Category</th>
+                    <th>Details</th>
+                    <th class="num">Amount (₹)</th>
+                  </tr>
+                </thead>
+                <tbody id="dPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Desktop Tab: Sheet View -->
+        <section id="dTabSheet" class="hidden stack">
+          <div class="inline-between" style="flex-wrap: wrap;">
+            <div>
+              <h1 style="font-size: 18px; font-weight: 600; margin: 0;">Sheet View</h1>
+              <p class="card-subtitle">Spreadsheet view of all your expenses</p>
+            </div>
+            <div class="filter-row">
+              <input id="sSearch" type="text" class="input input-sm" placeholder="Search details..." />
+              <select id="sCatFilter" class="select select-sm"></select>
+              <select id="sMonthFilter" class="select select-sm"></select>
+              <button type="button" id="sExportCsv" class="btn btn-sm">Export CSV</button>
+            </div>
+          </div>
+
+          <div class="card card-flush">
+            <div class="table-wrap table-scroll">
+              <table class="sheet gridlines">
+                <thead>
+                  <tr>
+                    <th class="center mono" style="width: 46px;">#</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Category</th>
+                    <th>Details</th>
+                    <th class="num">Amount (₹)</th>
+                    <th class="num">Running (₹)</th>
+                    <th class="center" style="width: 60px;">Del</th>
+                  </tr>
+                </thead>
+                <tbody id="sTableBody"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <span id="sFooterCount">0 rows</span>
+              <span id="sFooterTotal" class="tabular">Total: ₹0</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Desktop Tab: Monthly Pivot -->
+        <section id="dTabMonthly" class="hidden stack">
+          <div class="inline-between">
+            <div>
+              <h1 style="font-size: 18px; font-weight: 600; margin: 0;">Monthly Pivot</h1>
+              <p class="card-subtitle">Category totals side-by-side across months</p>
+            </div>
+            <button type="button" id="pExportCsv" class="btn btn-sm">Export CSV</button>
+          </div>
+
+          <div class="card card-flush">
+            <div class="table-wrap">
+              <table id="pivotTable" class="sheet gridlines"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Desktop Tab: Google Sheet Setup & Settings -->
+        <section id="dTabSettings" class="hidden stack">
+          <div>
+            <h1 style="font-size: 18px; font-weight: 600; margin: 0;">Google Sheet Storage</h1>
+            <p class="card-subtitle">Connect your own free Google Sheet so your phone and computer always share the same data.</p>
+          </div>
+
+          <div class="card stack-sm" style="max-width: 720px;">
+            <div class="field">
+              <label for="dScriptUrl">Google Apps Script Web App URL</label>
+              <input id="dScriptUrl" type="url" class="input input-sm mono" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            </div>
+            <div class="inline-row" style="flex-wrap: wrap;">
+              <button type="button" id="dSaveUrlBtn" class="btn btn-primary btn-sm">Save &amp; Connect</button>
+              <button type="button" id="dPullBtn" class="btn btn-sm">Pull from Sheet</button>
+              <button type="button" id="dPushBtn" class="btn btn-sm">Push local rows to Sheet</button>
+              <button type="button" id="dDisconnectBtn" class="btn btn-sm">Disconnect</button>
+            </div>
+            <p id="dSyncMsg" class="hint"></p>
+          </div>
+
+          <div class="card stack-sm" style="max-width: 720px;">
+            <h2 class="card-title">How to connect in 3 minutes (free, one-time)</h2>
+            <ol class="steps-list">
+              <li>Create a new blank Google Sheet named <strong>Expense Tracker</strong>.</li>
+              <li>Click <strong>Extensions &rarr; Apps Script</strong>.</li>
+              <li>Delete the default code, paste the contents of <strong>google-apps-script.gs</strong>, and click <strong>Save</strong>.</li>
+              <li>Click <strong>Deploy &rarr; New deployment</strong> &rarr; select <strong>Web app</strong>.</li>
+              <li>Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, then click <strong>Deploy</strong>.</li>
+              <li>Copy the <strong>Web app URL</strong> (ends with <code>/exec</code>), paste it above, and click <strong>Save &amp; Connect</strong>.</li>
+            </ol>
+            <div class="notice">
+              Works offline too: if you are traveling with weak network, your entry saves on your phone right away and shows as <strong>Pending</strong> until you tap <strong>Sync now</strong> or reconnect.
+            </div>
+          </div>
+
+          <div class="card stack-sm" style="max-width: 720px;">
+            <h2 class="card-title">Backup &amp; Testing Data</h2>
+            <div class="inline-row" style="flex-wrap: wrap;">
+              <button type="button" id="dExportSettingsBtn" class="btn btn-sm">Export CSV</button>
+              <button type="button" id="dLoadSampleBtn" class="btn btn-sm">Load sample data</button>
+              <button type="button" id="dClearLocalBtn" class="btn btn-sm">Clear local data</button>
+            </div>
+            <p class="hint">Clearing local data only resets this browser — it does not delete rows inside your Google Sheet.</p>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button type="button" data-mtab="add" class="mtab-btn active">Add</button>
+      <button type="button" data-mtab="summary" class="mtab-btn">Spend</button>
+      <button type="button" data-mtab="history" class="mtab-btn">History</button>
+      <button type="button" data-mtab="settings" class="mtab-btn">Sheet</button>
+    </nav>
+
+    <!-- Toast -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
