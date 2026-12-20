@@ -9,7 +9,7 @@
   <title>वित्तwrap</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link rel="stylesheet" href="./styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell">
@@ -60,17 +60,6 @@
 
         <!-- Mobile Tab: Add -->
         <section id="mTabAdd" class="stack">
-          <div class="stats-2">
-            <div class="card">
-              <div class="stat-label">Today</div>
-              <div id="mCardToday" class="stat-value tabular">0</div>
-            </div>
-            <div class="card">
-              <div class="stat-label">This Month</div>
-              <div id="mCardMonth" class="stat-value tabular">0</div>
-            </div>
-          </div>
-
           <form id="mobileForm" class="card stack">
             <!-- Category dropdown (swaps cleanly in place for "Other...") -->
             <div class="field">
@@ -99,6 +88,28 @@
                 placeholder="0"
                 required
                 class="input amount-input tabular"
+              />
+            </div>
+
+            <!-- Payment mode -->
+            <div class="field">
+              <label for="mPayment">Payment</label>
+              <select id="mPayment" class="select">
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank">Bank</option>
+              </select>
+            </div>
+
+            <!-- Optional UPI Transaction ID (shown only when UPI is selected) -->
+            <div id="mTxnWrap" class="field hidden">
+              <label for="mTxnId">Transaction ID <span class="muted">(optional)</span></label>
+              <input
+                id="mTxnId"
+                type="text"
+                class="input mono"
+                placeholder="e.g. 435612345678"
               />
             </div>
 
@@ -227,15 +238,6 @@
                 <p class="card-subtitle">Record a new expense</p>
               </div>
               <div class="entry-head-meta">
-                <div class="mini-stat">
-                  <span class="mini-stat-label">Today</span>
-                  <span id="dTopToday" class="mini-stat-val tabular">0</span>
-                </div>
-                <div class="mini-stat-sep"></div>
-                <div class="mini-stat">
-                  <span class="mini-stat-label">This Month</span>
-                  <span id="dTopMonth" class="mini-stat-val tabular">0</span>
-                </div>
                 <button type="button" id="dSyncNowBtn" class="btn btn-sm">Sync now</button>
               </div>
             </div>
@@ -270,6 +272,17 @@
                 />
               </div>
 
+              <!-- Payment mode -->
+              <div class="field">
+                <label for="dPayment">Payment</label>
+                <select id="dPayment" class="select">
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                  <option value="UPI">UPI</option>
+                  <option value="Bank">Bank</option>
+                </select>
+              </div>
+
               <!-- Date Picker (swaps cleanly in place when Pick is chosen) -->
               <div class="field">
                 <label>Date</label>
@@ -286,13 +299,22 @@
             </div>
 
             <div class="entry-grid-bottom">
-              <div class="field" style="flex: 1;">
+              <div class="field" style="flex: 2; min-width: 0;">
                 <label for="dDetails">Details <span class="muted">(optional)</span></label>
                 <input
                   id="dDetails"
                   type="text"
                   class="input"
                   placeholder="e.g. Milk & bread, HP petrol pump, lunch with friends"
+                />
+              </div>
+              <div id="dTxnWrap" class="field hidden" style="flex: 1; min-width: 200px;">
+                <label for="dTxnId">Transaction ID <span class="muted">(optional)</span></label>
+                <input
+                  id="dTxnId"
+                  type="text"
+                  class="input mono"
+                  placeholder="e.g. 435612345678"
                 />
               </div>
               <button type="submit" class="btn btn-primary entry-submit-btn">Enter</button>
@@ -365,6 +387,7 @@
                       <th>Date</th>
                       <th>Time</th>
                       <th>Category</th>
+                      <th>Payment</th>
                       <th>Details</th>
                       <th class="num">Amount</th>
                     </tr>
@@ -384,8 +407,15 @@
               <p class="card-subtitle">Spreadsheet view of all your expenses</p>
             </div>
             <div class="filter-row">
-              <input id="sSearch" type="text" class="input input-sm" placeholder="Search details..." />
+              <input id="sSearch" type="text" class="input input-sm" placeholder="Search details or txn ID..." />
               <select id="sCatFilter" class="select select-sm"></select>
+              <select id="sPayFilter" class="select select-sm">
+                <option value="ALL">All payments</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="UPI">UPI</option>
+                <option value="Bank">Bank</option>
+              </select>
               <select id="sMonthFilter" class="select select-sm"></select>
               <button type="button" id="sExportCsv" class="btn btn-sm">Export CSV</button>
             </div>
@@ -400,6 +430,8 @@
                     <th>Date</th>
                     <th>Time</th>
                     <th>Category</th>
+                    <th>Payment</th>
+                    <th>Txn ID</th>
                     <th>Details</th>
                     <th class="num">Amount</th>
                     <th class="num">Running</th>
@@ -495,6 +527,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </div>
 
-  <script src="./app.js?v=7"></script>
+  <script src="./app.js?v=9"></script>
 </body>
 </html>

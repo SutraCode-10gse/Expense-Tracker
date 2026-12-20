@@ -137,15 +137,21 @@
       { date: prevMonthDate(2, 20), time: "15:40", category: "Drink",   details: "Chai and snacks",   amount: 640 },
       { date: prevMonthDate(2, 25), time: "12:00", category: "Travel",  details: "Cab and metro",     amount: 880 }
     ];
-    return list.map((item, i) => ({
-      id: "sample_" + i + "_" + item.date,
-      date: item.date,
-      time: item.time,
-      category: item.category,
-      details: item.details,
-      amount: item.amount,
-      pending: false
-    }));
+    const modes = ["UPI", "Cash", "Card", "Bank"];
+    return list.map((item, i) => {
+      const payment = modes[i % modes.length];
+      return {
+        id: "sample_" + i + "_" + item.date,
+        date: item.date,
+        time: item.time,
+        category: item.category,
+        details: item.details,
+        amount: item.amount,
+        payment,
+        txnId: payment === "UPI" ? "4356" + String(10000000 + i * 31337) : "",
+        pending: false
+      };
+    });
   }
 
   const state = {
@@ -329,6 +335,8 @@
         category: String(r.category || "Other"),
         details: String(r.details || ""),
         amount: Number(r.amount) || 0,
+        payment: String(r.payment || ""),
+        txnId: String(r.txnId || ""),
         pending: false
       }));
 
@@ -370,7 +378,9 @@
             time: row.time,
             category: row.category,
             details: row.details,
-            amount: row.amount
+            amount: row.amount,
+            payment: row.payment || "",
+            txnId: row.txnId || ""
           }
         });
         row.pending = false;
@@ -409,7 +419,9 @@
         time: r.time,
         category: r.category,
         details: r.details,
-        amount: r.amount
+        amount: r.amount,
+        payment: r.payment || "",
+        txnId: r.txnId || ""
       }));
       const data = await postToSheet({ action: "syncAll", rows: payloadRows });
       state.expenses.forEach(r => { r.pending = false; });
@@ -445,10 +457,11 @@
   }
 
   // ---------- Add / Delete / Export ----------
-  function addExpense({ category, amount, details, date }) {
+  function addExpense({ category, amount, details, date, payment, txnId }) {
     const amt = Number(amount);
     if (!amt || amt <= 0) return;
     const now = new Date();
+    const payMode = (payment || "Cash").trim();
     const row = {
       id: makeId(),
       date: date || todayISO(),
@@ -456,6 +469,8 @@
       category: (category || "Other").trim(),
       details: (details || "").trim(),
       amount: amt,
+      payment: payMode,
+      txnId: payMode === "UPI" ? (txnId || "").trim() : "",
       pending: hasSheet()
     };
     state.expenses.unshift(row);
@@ -492,11 +507,13 @@
       return;
     }
     const sorted = sortDesc(state.expenses);
-    const lines = ["Date,Time,Category,Details,Amount_INR"];
+    const lines = ["Date,Time,Category,Details,Amount,Payment,Txn_ID"];
     sorted.forEach(r => {
       const cat = '"' + String(r.category).replace(/"/g, '""') + '"';
       const det = '"' + String(r.details || "").replace(/"/g, '""') + '"';
-      lines.push([r.date, r.time, cat, det, r.amount].join(","));
+      const pay = '"' + String(r.payment || "").replace(/"/g, '""') + '"';
+      const txn = '"' + String(r.txnId || "").replace(/"/g, '""') + '"';
+      lines.push([r.date, r.time, cat, det, r.amount, pay, txn].join(","));
     });
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -562,8 +579,6 @@
     const stats = computeStatsForMonth(curMonth);
 
     $("mHeaderToday").textContent = fmtINR(stats.todayTotal);
-    $("mCardToday").textContent = fmtINR(stats.todayTotal);
-    $("mCardMonth").textContent = fmtINR(stats.monthTotal);
     $("mSumAvg").textContent = fmtINR(stats.dailyAvg);
     $("mSumMonth").textContent = fmtINR(stats.monthTotal);
     $("mEmptyHint").classList.toggle("hidden", state.expenses.length > 0);
@@ -629,7 +644,7 @@
       <div class="entry-row">
         <div class="entry-main">
           <div class="entry-title">${escapeHtml(r.category)}${r.pending ? '<span class="badge-pending">pending</span>' : ""}</div>
-          <div class="entry-sub">${fmtShortDate(r.date)}${r.details ? " • " + escapeHtml(r.details) : ""}</div>
+          <div class="entry-sub">${fmtShortDate(r.date)}${r.payment ? " • " + escapeHtml(r.payment) : ""}${r.details ? " • " + escapeHtml(r.details) : ""}</div>
         </div>
         <div class="entry-right">
           <span class="entry-amt tabular">${fmtINR(r.amount)}</span>
@@ -639,14 +654,19 @@
 
     const q = $("mSearch").value.trim().toLowerCase();
     const filtered = sorted.filter(r =>
-      !q || r.category.toLowerCase().includes(q) || (r.details || "").toLowerCase().includes(q) || r.date.includes(q)
+      !q ||
+      r.category.toLowerCase().includes(q) ||
+      (r.details || "").toLowerCase().includes(q) ||
+      (r.payment || "").toLowerCase().includes(q) ||
+      (r.txnId || "").toLowerCase().includes(q) ||
+      r.date.includes(q)
     );
     $("mHistoryCount").textContent = filtered.length + (filtered.length === 1 ? " item" : " items");
     $("mHistoryList").innerHTML = filtered.map(r => `
       <div class="entry-row">
         <div class="entry-main">
           <div class="entry-title">${escapeHtml(r.category)}${r.details ? " — " + escapeHtml(r.details) : ""}${r.pending ? '<span class="badge-pending">pending</span>' : ""}</div>
-          <div class="entry-sub">${fmtShortDate(r.date)} • ${escapeHtml(r.time)}</div>
+          <div class="entry-sub">${fmtShortDate(r.date)} • ${escapeHtml(r.time)}${r.payment ? " • " + escapeHtml(r.payment) : ""}${r.txnId ? " • " + escapeHtml(r.txnId) : ""}</div>
         </div>
         <div class="entry-right">
           <span class="entry-amt tabular">${fmtINR(r.amount)}</span>
@@ -680,10 +700,6 @@
     const isCustomDate = state.desktopDateMode === "custom";
     $("dDateSeg").classList.toggle("hidden", isCustomDate);
     $("dDatePickerWrap").classList.toggle("hidden", !isCustomDate);
-
-    const curMonthStats = computeStatsForMonth(monthKey(todayISO()));
-    $("dTopToday").textContent = fmtINR(curMonthStats.todayTotal);
-    $("dTopMonth").textContent = fmtINR(curMonthStats.monthTotal);
 
     const stats = computeStatsForMonth(state.analyticsMonth);
     $("dKpiToday").textContent = fmtINR(stats.todayTotal);
@@ -755,20 +771,28 @@
             <td class="muted">${fmtShortDate(r.date)}</td>
             <td class="muted mono">${escapeHtml(r.time)}</td>
             <td style="font-weight:500;">${escapeHtml(r.category)}${r.pending ? '<span class="badge-pending">pending</span>' : ""}</td>
+            <td>${escapeHtml(r.payment || "—")}${r.txnId ? ` <span class="muted mono" style="font-size:12px;">(${escapeHtml(r.txnId)})</span>` : ""}</td>
             <td class="wrap">${escapeHtml(r.details || "—")}</td>
             <td class="num tabular" style="font-weight:600;">${fmtINR(r.amount)}</td>
           </tr>
         `).join("")
-      : `<tr><td colspan="5" class="empty-state">No entries yet. Use the Add Expense form above to record your first expense.</td></tr>`;
+      : `<tr><td colspan="6" class="empty-state">No entries yet. Use the Add Expense form above to record your first expense.</td></tr>`;
 
     // Full Sheet View
     const q = $("sSearch").value.trim().toLowerCase();
     const catFilter = $("sCatFilter").value;
+    const payFilter = $("sPayFilter").value;
     const monthFilter = $("sMonthFilter").value;
     const filtered = sortedDesc.filter(r =>
       (catFilter === "ALL" || r.category === catFilter) &&
+      (payFilter === "ALL" || (r.payment || "") === payFilter) &&
       (monthFilter === "ALL" || monthKey(r.date) === monthFilter) &&
-      (!q || r.category.toLowerCase().includes(q) || (r.details || "").toLowerCase().includes(q) || r.date.includes(q))
+      (!q ||
+        r.category.toLowerCase().includes(q) ||
+        (r.details || "").toLowerCase().includes(q) ||
+        (r.payment || "").toLowerCase().includes(q) ||
+        (r.txnId || "").toLowerCase().includes(q) ||
+        r.date.includes(q))
     );
 
     const asc = [...filtered].reverse();
@@ -786,13 +810,15 @@
             <td class="mono">${escapeHtml(r.date)}</td>
             <td class="mono muted">${escapeHtml(r.time)}</td>
             <td style="font-weight:500;">${escapeHtml(r.category)}${r.pending ? '<span class="badge-pending">pending</span>' : ""}</td>
+            <td>${escapeHtml(r.payment || "—")}</td>
+            <td class="mono muted">${escapeHtml(r.txnId || "—")}</td>
             <td class="wrap">${escapeHtml(r.details || "—")}</td>
             <td class="num tabular" style="font-weight:600;">${fmtINR(r.amount)}</td>
             <td class="num tabular muted">${fmtINR(runMap[r.id])}</td>
             <td class="center"><button type="button" data-del="${escapeHtml(r.id)}" class="btn-danger-ghost del-btn">Del</button></td>
           </tr>
         `).join("")
-      : `<tr><td colspan="8" class="empty-state">No matching rows.</td></tr>`;
+      : `<tr><td colspan="10" class="empty-state">No matching rows.</td></tr>`;
 
     const sheetTotal = filtered.reduce((s, r) => s + r.amount, 0);
     $("sFooterCount").textContent = filtered.length + (filtered.length === 1 ? " row" : " rows");
@@ -862,20 +888,40 @@
   $("dScriptUrl").value = state.scriptUrl;
   $("mScriptUrl").value = state.scriptUrl;
 
+  function wirePaymentToggle(prefix) {
+    const payEl = $(prefix + "Payment");
+    const txnWrap = $(prefix + "TxnWrap");
+    const txnInput = $(prefix + "TxnId");
+    function sync() {
+      const isUpi = payEl.value === "UPI";
+      txnWrap.classList.toggle("hidden", !isUpi);
+      if (!isUpi) txnInput.value = "";
+    }
+    payEl.addEventListener("change", sync);
+    sync();
+  }
+
+  wirePaymentToggle("m");
+  wirePaymentToggle("d");
+
   $("mobileForm").addEventListener("submit", e => {
     e.preventDefault();
     let date = todayISO();
     if (state.dateMode === "yesterday") date = isoDaysAgo(1);
     else if (state.dateMode === "custom") date = $("mCustomDate").value || todayISO();
 
+    const payment = $("mPayment").value;
     addExpense({
       category: mobileCatCtrl.getCategory(),
       amount: $("mAmount").value,
       details: $("mDetails").value,
-      date
+      date,
+      payment,
+      txnId: payment === "UPI" ? $("mTxnId").value : ""
     });
     $("mAmount").value = "";
     $("mDetails").value = "";
+    $("mTxnId").value = "";
     mobileCatCtrl.resetAfterSave();
   });
 
@@ -885,14 +931,18 @@
     if (state.desktopDateMode === "yesterday") date = isoDaysAgo(1);
     else if (state.desktopDateMode === "custom") date = $("dCustomDate").value || todayISO();
 
+    const payment = $("dPayment").value;
     addExpense({
       category: desktopCatCtrl.getCategory(),
       amount: $("dAmount").value,
       details: $("dDetails").value,
-      date
+      date,
+      payment,
+      txnId: payment === "UPI" ? $("dTxnId").value : ""
     });
     $("dAmount").value = "";
     $("dDetails").value = "";
+    $("dTxnId").value = "";
     desktopCatCtrl.resetAfterSave();
   });
 
@@ -949,6 +999,7 @@
   $("mSearch").addEventListener("input", () => { renderMobile(); bindDeleteButtons(); });
   $("sSearch").addEventListener("input", () => { renderDesktop(); bindDeleteButtons(); });
   $("sCatFilter").addEventListener("change", () => { renderDesktop(); bindDeleteButtons(); });
+  $("sPayFilter").addEventListener("change", () => { renderDesktop(); bindDeleteButtons(); });
   $("sMonthFilter").addEventListener("change", () => { renderDesktop(); bindDeleteButtons(); });
 
   ["sideExportBtn", "sExportCsv", "pExportCsv", "dExportSettingsBtn", "mExportBtn"].forEach(id => {

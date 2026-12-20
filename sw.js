@@ -1,9 +1,9 @@
-const CACHE_NAME = "vittwrap-v7";
+const CACHE_NAME = "vittwrap-v9";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=7",
-  "./app.js?v=7",
+  "./styles.css?v=9",
+  "./app.js?v=9",
   "./manifest.json",
   "./icon.svg"
 ];

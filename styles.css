@@ -324,7 +324,7 @@ button, input, select, textarea {
 
 .entry-grid-top {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
   align-items: end;
 }
@@ -388,9 +388,6 @@ button, input, select, textarea {
 @media (max-width: 1120px) {
   .entry-grid-top {
     grid-template-columns: 1fr 1fr;
-  }
-  .entry-grid-top > :last-child {
-    grid-column: 1 / -1;
   }
 }
 

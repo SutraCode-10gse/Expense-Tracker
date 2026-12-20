@@ -14,7 +14,7 @@
  */
 
 var SHEET_NAME = "Expense Tracker";
-var HEADERS = ["ID", "Date", "Time", "Category", "Details", "Amount"];
+var HEADERS = ["ID", "Date", "Time", "Category", "Details", "Amount", "Payment", "TxnID"];
 
 function getOrCreateSheet() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -28,6 +28,9 @@ function getOrCreateSheet() {
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
+  } else if (sheet.getLastColumn() < HEADERS.length) {
+    // Upgrade existing 6-column sheets cleanly without touching old rows
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
   }
   return sheet;
 }
@@ -57,7 +60,9 @@ function doGet(e) {
         time: String(r[2] || ""),
         category: String(r[3] || "Other"),
         details: String(r[4] || ""),
-        amount: Number(String(r[5] || "0").replace(/[₹,\s]/g, "")) || 0
+        amount: Number(String(r[5] || "0").replace(/[₹,\s]/g, "")) || 0,
+        payment: String(r[6] || ""),
+        txnId: String(r[7] || "")
       });
     }
     return jsonOutput({ ok: true, rows: rows });
@@ -87,12 +92,15 @@ function doPost(e) {
         String(r.time || ""),
         String(r.category || "Other"),
         String(r.details || ""),
-        Number(r.amount) || 0
+        Number(r.amount) || 0,
+        String(r.payment || ""),
+        String(r.txnId || "")
       ]);
-      // Keep date and time cells as plain text so Sheets never reformats them
+      // Keep date, time, and UPI transaction ID as plain text so Sheets never reformats them
       var rowNum = sheet.getLastRow();
       sheet.getRange(rowNum, 2, 1, 2).setNumberFormat("@");
       sheet.getRange(rowNum, 6).setNumberFormat("0.##");
+      sheet.getRange(rowNum, 8).setNumberFormat("@");
       return jsonOutput({ ok: true });
     }
 
@@ -125,7 +133,9 @@ function doPost(e) {
           String(row.time || ""),
           String(row.category || "Other"),
           String(row.details || ""),
-          Number(row.amount) || 0
+          Number(row.amount) || 0,
+          String(row.payment || ""),
+          String(row.txnId || "")
         ]);
       }
       if (toInsert.length > 0) {
@@ -134,6 +144,7 @@ function doPost(e) {
         range.setValues(toInsert);
         sheet.getRange(startRow, 2, toInsert.length, 2).setNumberFormat("@");
         sheet.getRange(startRow, 6, toInsert.length, 1).setNumberFormat("0.##");
+        sheet.getRange(startRow, 8, toInsert.length, 1).setNumberFormat("@");
       }
       return jsonOutput({ ok: true, added: toInsert.length });
     }
