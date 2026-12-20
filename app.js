@@ -7,7 +7,7 @@
     pendingDeletes: "rupee_tracker_pending_deletes_v1"
   };
 
-  const BASE_CATEGORIES = ["Grocery", "Petrol", "Drink", "Food", "Travel", "Bills", "Shopping"];
+  const BASE_CATEGORIES = ["Grocery", "Fuel", "Food & Beverages", "Travel", "Bills", "Shopping"];
   const OTHER_VALUE = "__OTHER__";
   const CUSTOM_VALUE = "__CUSTOM__";
   const BAR_COLORS = [
@@ -112,30 +112,30 @@
 
   function sampleExpenses() {
     const list = [
-      { date: isoDaysAgo(0), time: "08:40", category: "Drink",    details: "Morning chai",            amount: 40 },
-      { date: isoDaysAgo(0), time: "11:15", category: "Petrol",   details: "HP pump — bike",          amount: 350 },
-      { date: isoDaysAgo(0), time: "13:20", category: "Food",     details: "Lunch thali",             amount: 180 },
-      { date: isoDaysAgo(1), time: "19:30", category: "Grocery",  details: "Milk, eggs, vegetables",  amount: 490 },
-      { date: isoDaysAgo(1), time: "16:10", category: "Drink",    details: "Cold coffee",             amount: 120 },
-      { date: isoDaysAgo(2), time: "14:05", category: "Food",     details: "Biryani lunch",           amount: 380 },
-      { date: isoDaysAgo(3), time: "09:20", category: "Petrol",   details: "IndianOil full tank",     amount: 550 },
-      { date: isoDaysAgo(3), time: "18:45", category: "Travel",   details: "Auto to station",         amount: 140 },
-      { date: isoDaysAgo(4), time: "20:00", category: "Grocery",  details: "DMart monthly staples",   amount: 1280 },
-      { date: isoDaysAgo(5), time: "12:30", category: "Drink",    details: "Sugarcane juice x2",      amount: 80 },
-      { date: isoDaysAgo(6), time: "15:10", category: "Bills",    details: "Mobile recharge",         amount: 299 },
-      { date: isoDaysAgo(7), time: "21:00", category: "Food",     details: "Masala dosa dinner",      amount: 240 },
-      { date: isoDaysAgo(8), time: "10:15", category: "Shopping", details: "Phone cable",             amount: 450 },
-      { date: isoDaysAgo(9), time: "17:40", category: "Petrol",   details: "Fuel top-up",             amount: 400 },
-      { date: prevMonthDate(1, 5),  time: "18:00", category: "Grocery", details: "Monthly ration",   amount: 3400 },
-      { date: prevMonthDate(1, 11), time: "09:30", category: "Petrol",  details: "Commute fuel",     amount: 1650 },
-      { date: prevMonthDate(1, 14), time: "13:20", category: "Food",    details: "Eating out",       amount: 2100 },
-      { date: prevMonthDate(1, 19), time: "16:15", category: "Drink",   details: "Tea and coffee",   amount: 720 },
-      { date: prevMonthDate(1, 22), time: "11:00", category: "Bills",   details: "WiFi + recharge",  amount: 1099 },
-      { date: prevMonthDate(2, 6),  time: "19:00", category: "Grocery", details: "Monthly groceries", amount: 3150 },
-      { date: prevMonthDate(2, 12), time: "10:00", category: "Petrol",  details: "Bike fuel",         amount: 1450 },
-      { date: prevMonthDate(2, 16), time: "20:00", category: "Food",    details: "Restaurants",       amount: 1850 },
-      { date: prevMonthDate(2, 20), time: "15:40", category: "Drink",   details: "Chai and snacks",   amount: 640 },
-      { date: prevMonthDate(2, 25), time: "12:00", category: "Travel",  details: "Cab and metro",     amount: 880 }
+      { date: isoDaysAgo(0), time: "08:40", category: "Food & Beverages", details: "Morning chai",          amount: 40 },
+      { date: isoDaysAgo(0), time: "11:15", category: "Fuel",             details: "HP pump — bike",        amount: 350 },
+      { date: isoDaysAgo(0), time: "13:20", category: "Food & Beverages", details: "Lunch thali",           amount: 180 },
+      { date: isoDaysAgo(1), time: "19:30", category: "Grocery",          details: "Milk, eggs, vegetables", amount: 490 },
+      { date: isoDaysAgo(1), time: "16:10", category: "Food & Beverages", details: "Cold coffee",           amount: 120 },
+      { date: isoDaysAgo(2), time: "14:05", category: "Food & Beverages", details: "Biryani lunch",         amount: 380 },
+      { date: isoDaysAgo(3), time: "09:20", category: "Fuel",             details: "IndianOil full tank",   amount: 550 },
+      { date: isoDaysAgo(3), time: "18:45", category: "Travel",           details: "Auto to station",       amount: 140 },
+      { date: isoDaysAgo(4), time: "20:00", category: "Grocery",          details: "DMart monthly staples", amount: 1280 },
+      { date: isoDaysAgo(5), time: "12:30", category: "Food & Beverages", details: "Sugarcane juice x2",    amount: 80 },
+      { date: isoDaysAgo(6), time: "15:10", category: "Bills",            details: "Mobile recharge",       amount: 299 },
+      { date: isoDaysAgo(7), time: "21:00", category: "Food & Beverages", details: "Masala dosa dinner",    amount: 240 },
+      { date: isoDaysAgo(8), time: "10:15", category: "Shopping",         details: "Phone cable",           amount: 450 },
+      { date: isoDaysAgo(9), time: "17:40", category: "Fuel",             details: "Fuel top-up",           amount: 400 },
+      { date: prevMonthDate(1, 5),  time: "18:00", category: "Grocery",          details: "Monthly ration",   amount: 3400 },
+      { date: prevMonthDate(1, 11), time: "09:30", category: "Fuel",             details: "Commute fuel",     amount: 1650 },
+      { date: prevMonthDate(1, 14), time: "13:20", category: "Food & Beverages", details: "Eating out",       amount: 2100 },
+      { date: prevMonthDate(1, 19), time: "16:15", category: "Food & Beverages", details: "Tea and coffee",   amount: 720 },
+      { date: prevMonthDate(1, 22), time: "11:00", category: "Bills",            details: "WiFi + recharge",  amount: 1099 },
+      { date: prevMonthDate(2, 6),  time: "19:00", category: "Grocery",          details: "Monthly groceries", amount: 3150 },
+      { date: prevMonthDate(2, 12), time: "10:00", category: "Fuel",             details: "Bike fuel",         amount: 1450 },
+      { date: prevMonthDate(2, 16), time: "20:00", category: "Food & Beverages", details: "Restaurants",       amount: 1850 },
+      { date: prevMonthDate(2, 20), time: "15:40", category: "Food & Beverages", details: "Chai and snacks",   amount: 640 },
+      { date: prevMonthDate(2, 25), time: "12:00", category: "Travel",           details: "Cab and metro",     amount: 880 }
     ];
     const modes = ["UPI", "Cash", "Card", "Bank"];
     return list.map((item, i) => {
