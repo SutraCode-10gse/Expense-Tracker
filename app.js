@@ -7,7 +7,7 @@
     pendingDeletes: "rupee_tracker_pending_deletes_v1"
   };
 
-  const BASE_CATEGORIES = ["Grocery", "Fuel", "Food & Beverages", "Travel", "Bills", "Shopping"];
+  const BASE_CATEGORIES = ["Grocery", "Fuel", "Food & Beverages", "Travel", "Bills", "Shopping", "Services"];
   const OTHER_VALUE = "__OTHER__";
   const CUSTOM_VALUE = "__CUSTOM__";
   const BAR_COLORS = [
