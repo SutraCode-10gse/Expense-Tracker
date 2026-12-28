@@ -3,8 +3,7 @@
 
   const STORAGE_KEYS = {
     expenses: "rupee_tracker_expenses_v1",
-    scriptUrl: "rupee_tracker_script_url_v1",
-    pendingDeletes: "rupee_tracker_pending_deletes_v1"
+    scriptUrl: "rupee_tracker_script_url_v1"
   };
 
   const BASE_CATEGORIES = ["Grocery", "Fuel", "Food & Beverages", "Travel", "Bills", "Shopping", "Services"];
@@ -157,7 +156,6 @@
   const state = {
     expenses: loadJson(STORAGE_KEYS.expenses, []),
     scriptUrl: (localStorage.getItem(STORAGE_KEYS.scriptUrl) || "").trim(),
-    pendingDeletes: loadJson(STORAGE_KEYS.pendingDeletes, []),
     mobileTab: "add",
     mobileSumMode: "month",
     desktopTab: "analytics",
@@ -179,7 +177,6 @@
 
   function persist() {
     saveJson(STORAGE_KEYS.expenses, state.expenses);
-    saveJson(STORAGE_KEYS.pendingDeletes, state.pendingDeletes);
   }
 
   function sortDesc(rows) {
@@ -262,7 +259,7 @@
   }
 
   function pendingCount() {
-    return state.expenses.filter(e => e.pending).length + state.pendingDeletes.length;
+    return state.expenses.filter(e => e.pending).length;
   }
 
   function renderSyncStatus() {
@@ -342,14 +339,12 @@
 
       // Keep any local unsynced entries so they aren't lost on pull
       const localPending = state.expenses.filter(e => e.pending);
-      const deletedSet = new Set(state.pendingDeletes);
-      const filteredRemote = remoteRows.filter(r => !deletedSet.has(r.id));
-      const remoteIds = new Set(filteredRemote.map(r => r.id));
-      const merged = [...localPending.filter(e => !remoteIds.has(e.id)), ...filteredRemote];
+      const remoteIds = new Set(remoteRows.map(r => r.id));
+      const merged = [...localPending.filter(e => !remoteIds.has(e.id)), ...remoteRows];
 
       state.expenses = merged;
       persist();
-      if (!silent) showToast("Pulled " + filteredRemote.length + " rows from Sheet");
+      if (!silent) showToast("Pulled " + remoteRows.length + " rows from Sheet");
     } catch (err) {
       state.lastSyncError = err.message || "Network error";
       if (!silent) showToast("Could not sync with Sheet");
@@ -362,8 +357,7 @@
   async function syncPending(silent) {
     if (!hasSheet() || state.syncing) return;
     const toAdd = state.expenses.filter(e => e.pending);
-    const toDel = [...state.pendingDeletes];
-    if (!toAdd.length && !toDel.length) return;
+    if (!toAdd.length) return;
 
     state.syncing = true;
     state.lastSyncError = "";
@@ -384,10 +378,6 @@
           }
         });
         row.pending = false;
-      }
-      for (const id of toDel) {
-        await postToSheet({ action: "delete", id });
-        state.pendingDeletes = state.pendingDeletes.filter(x => x !== id);
       }
       persist();
       if (!silent) showToast("Synced with Google Sheet");
@@ -456,7 +446,7 @@
     }
   }
 
-  // ---------- Add / Delete / Export ----------
+  // ---------- Add / Export ----------
   function addExpense({ category, amount, details, date, payment, txnId }) {
     const amt = Number(amount);
     if (!amt || amt <= 0) return;
@@ -484,21 +474,6 @@
     } else {
       showToast("Saved " + fmtINR(amt) + " (" + row.category + ")");
     }
-  }
-
-  function deleteExpense(id) {
-    const target = state.expenses.find(e => e.id === id);
-    if (!target) return;
-    state.expenses = state.expenses.filter(e => e.id !== id);
-    if (hasSheet() && !target.pending) {
-      state.pendingDeletes.push(id);
-    }
-    persist();
-    renderAll();
-    if (hasSheet()) {
-      syncPending(true);
-    }
-    showToast("Deleted entry");
   }
 
   function exportCsv() {
@@ -670,7 +645,6 @@
         </div>
         <div class="entry-right">
           <span class="entry-amt tabular">${fmtINR(r.amount)}</span>
-          <button type="button" data-del="${escapeHtml(r.id)}" class="btn-danger-ghost del-btn">Del</button>
         </div>
       </div>
     `).join("") || `<div class="empty-state">No matching entries.</div>`;
@@ -815,10 +789,9 @@
             <td class="wrap">${escapeHtml(r.details || "—")}</td>
             <td class="num tabular" style="font-weight:600;">${fmtINR(r.amount)}</td>
             <td class="num tabular muted">${fmtINR(runMap[r.id])}</td>
-            <td class="center"><button type="button" data-del="${escapeHtml(r.id)}" class="btn-danger-ghost del-btn">Del</button></td>
           </tr>
         `).join("")
-      : `<tr><td colspan="10" class="empty-state">No matching rows.</td></tr>`;
+      : `<tr><td colspan="9" class="empty-state">No matching rows.</td></tr>`;
 
     const sheetTotal = filtered.reduce((s, r) => s + r.amount, 0);
     $("sFooterCount").textContent = filtered.length + (filtered.length === 1 ? " row" : " rows");
@@ -868,18 +841,11 @@
     </tr></tfoot>`;
   }
 
-  function bindDeleteButtons() {
-    document.querySelectorAll(".del-btn").forEach(btn => {
-      btn.addEventListener("click", () => deleteExpense(btn.dataset.del));
-    });
-  }
-
   function renderAll() {
     updateFilterDropdowns();
     renderSyncStatus();
     renderMobile();
     renderDesktop();
-    bindDeleteButtons();
   }
 
   // ---------- Event Wiring ----------
@@ -950,7 +916,6 @@
     btn.addEventListener("click", () => {
       state.mobileTab = btn.dataset.mtab;
       renderMobile();
-      bindDeleteButtons();
     });
   });
 
@@ -958,7 +923,6 @@
     btn.addEventListener("click", () => {
       state.desktopTab = btn.dataset.dtab;
       renderDesktop();
-      bindDeleteButtons();
     });
   });
 
@@ -991,16 +955,16 @@
     });
   });
 
-  $("mSeeAllBtn").addEventListener("click", () => { state.mobileTab = "history"; renderMobile(); bindDeleteButtons(); });
+  $("mSeeAllBtn").addEventListener("click", () => { state.mobileTab = "history"; renderMobile(); });
   $("sideSyncBtn").addEventListener("click", () => { state.desktopTab = "settings"; renderDesktop(); });
   $("mobSyncBtn").addEventListener("click", () => { state.mobileTab = "settings"; renderMobile(); });
 
   $("dMonthSelect").addEventListener("change", () => { state.analyticsMonth = $("dMonthSelect").value; renderDesktop(); });
-  $("mSearch").addEventListener("input", () => { renderMobile(); bindDeleteButtons(); });
-  $("sSearch").addEventListener("input", () => { renderDesktop(); bindDeleteButtons(); });
-  $("sCatFilter").addEventListener("change", () => { renderDesktop(); bindDeleteButtons(); });
-  $("sPayFilter").addEventListener("change", () => { renderDesktop(); bindDeleteButtons(); });
-  $("sMonthFilter").addEventListener("change", () => { renderDesktop(); bindDeleteButtons(); });
+  $("mSearch").addEventListener("input", renderMobile);
+  $("sSearch").addEventListener("input", renderDesktop);
+  $("sCatFilter").addEventListener("change", renderDesktop);
+  $("sPayFilter").addEventListener("change", renderDesktop);
+  $("sMonthFilter").addEventListener("change", renderDesktop);
 
   ["sideExportBtn", "sExportCsv", "pExportCsv", "dExportSettingsBtn", "mExportBtn"].forEach(id => {
     $(id).addEventListener("click", exportCsv);
@@ -1022,7 +986,6 @@
   function clearLocalData() {
     if (!confirm("Clear all local entries on this device? (Your Google Sheet rows are untouched.)")) return;
     state.expenses = [];
-    state.pendingDeletes = [];
     persist();
     renderAll();
     showToast("Local data cleared");

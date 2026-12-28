@@ -104,19 +104,8 @@ function doPost(e) {
       return jsonOutput({ ok: true });
     }
 
-    if (action === "delete" && body.id) {
-      var targetId = String(body.id);
-      var lastRow = sheet.getLastRow();
-      if (lastRow > 1) {
-        var ids = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
-        for (var i = ids.length - 1; i >= 0; i--) {
-          if (String(ids[i][0]) === targetId) {
-            sheet.deleteRow(i + 2);
-            return jsonOutput({ ok: true, deleted: true });
-          }
-        }
-      }
-      return jsonOutput({ ok: true, deleted: false });
+    if (action === "delete") {
+      return jsonOutput({ ok: false, error: "Delete is disabled. Delete rows directly in Google Sheets." });
     }
 
     if (action === "syncAll" && Array.isArray(body.rows)) {

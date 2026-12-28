@@ -516,22 +516,6 @@ button, input, select, textarea {
   font-size: 12px;
 }
 
-.btn-danger-ghost {
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.btn-danger-ghost:hover {
-  color: var(--danger);
-  border-color: #fecaca;
-  background: #fef2f2;
-}
-
 .link-btn {
   background: none;
   border: none;
